@@ -5,6 +5,10 @@ import pyglet
 
 from .geometry import Point, Polygon, Polyhedron
 
+batch = pyglet.graphics.Batch()
+_polygons = []
+_graphics = []
+
 
 def project(p: Point) -> tuple[float, float]:
     xangle, yangle, zangle = -math.pi/6, math.pi/6, math.pi/2
@@ -15,12 +19,27 @@ def project(p: Point) -> tuple[float, float]:
     return x, y
 
 
-def draw_polygon(poly: Polygon, **kwargs: Any) -> pyglet.shapes.Polygon:
-    return pyglet.shapes.Polygon(*(project(p) for p in poly.points), **kwargs)
+def draw(*objects: Polygon | Polyhedron | Iterable[Polygon | Polyhedron]) -> None:
+    for obj in objects:
+        if isinstance(obj, Polygon):
+            _polygons.append(obj)
+            _redraw(obj)
+        else:
+            draw(*obj)
 
 
-def draw_polyhedron(poly: Polyhedron, **kwargs: Any) -> list[pyglet.shapes.Polygon]:
-    output = []
-    for polygon in poly:
-        output.append(draw_polygon(polygon, **kwargs))
-    return output
+def redraw():
+    _graphics.clear()
+    _redraw(*_polygons)
+
+
+def _redraw(*polygons):
+    _graphics.extend(
+        pyglet.shapes.Polygon(
+            *(project(p) for p in poly.points),
+            color=poly.color,
+            batch=batch,
+            group=pyglet.graphics.Group(order=poly.zindex),
+        )
+        for poly in polygons
+    )

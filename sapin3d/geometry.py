@@ -87,12 +87,14 @@ class Point:
 
 
 class Polygon:
-    def __init__(self, *points: Point):
+    def __init__(self, *points: Point, zindex: N = 0, color: tuple[int, int, int] = (0, 0, 0)):
         self.points = points
+        self.zindex = zindex
+        self.color = color
 
     @classmethod
-    def from_iterable(cls, points: Iterable[Point]) -> Self:
-        return cls(*points)
+    def from_iterable(cls, points: Iterable[Point], **kwargs: Any) -> Self:
+        return cls(*points, **kwargs)
 
     def __repr__(self) -> str:
         cls = type(self)
@@ -111,7 +113,11 @@ class Polygon:
         )
 
     def transform(self, func: Callable[[Point], Point]) -> Self:
-        return self.from_iterable(func(point) for point in self.points)
+        return self.from_iterable(
+            (func(point) for point in self.points),
+            zindex=self.zindex,
+            color=self.color,
+        )
 
     def translate(self, *args: Any, **kwargs: Any) -> Self:
         return self.transform(lambda point: point.translate(*args, **kwargs))
@@ -164,14 +170,14 @@ class Polyhedron:
         points = list(polygon)
         points.append(points[0])
         for p1, p2 in itertools.pairwise(points):
-            polygons.append(Polygon(p1, p2, p2 + vec, p1 + vec))
+            polygons.append(Polygon(p1, p2, p2 + vec, p1 + vec, zindex=polygon.zindex, color=polygon.color))
 
         return cls(*polygons)
 
     @classmethod
-    def make_cube(cls, c: float = 1, *, origin: Point = Point(), centered: bool = False) -> Self:
+    def make_cube(cls, c: float = 1, *, origin: Point = Point(), centered: bool = False, **kwargs: Any) -> Self:
         cube = cls.make_prism(
-            Polygon(origin, origin + Point(x=c), origin + Point(x=c, y=c), origin + Point(y=c)),
+            Polygon(origin, origin + Point(x=c), origin + Point(x=c, y=c), origin + Point(y=c), **kwargs),
             z=c,
         )
         if centered:

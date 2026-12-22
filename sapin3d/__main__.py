@@ -4,23 +4,24 @@ import random
 
 import pyglet
 
-from .app import batch, run
+from .app import run
 from .geometry import Polyhedron
-from .graphics import draw_polyhedron
+from .graphics import draw
 
 
-def sapin(n, *, angle_func=lambda i, x, past: past, color_func=lambda i, x, past: past, **kwargs):
+def sapin(n, *, angle_func=lambda i, x, past: past, color_func=lambda i, x, past: past):
     graphics = []
     past_angle = 0
     past_color = (255, 255, 255)
 
     for i in range(n):
         x = i / n
-        poly = Polyhedron.make_cube(centered=True).scale(x=(n - i) // 2, z=0.5).translate(z=i / 2)
         angle, color = angle_func(i, x, past_angle), color_func(i, x, past_color)
 
+        poly = Polyhedron.make_cube(centered=True, zindex=i, color=color).scale(x=(n - i) // 2, z=0.5).translate(z=i / 2)
+
         poly = poly.rotate(zangle=angle)
-        graphics.extend(draw_polyhedron(poly, color=color, group=pyglet.graphics.Group(order=i), **kwargs))
+        graphics.append(poly)
 
         past_angle, past_color = angle, color
 
@@ -31,7 +32,7 @@ def map_color(r: float, g: float, b: float) -> tuple[int, int, int]:
     return int(r * 255), int(g * 255), int(b * 255)
 
 
-graphics = sapin(
+draw(sapin(
     84,
     # Classique
     #angle_func=lambda i, x, p: p + math.pi / K,
@@ -46,7 +47,6 @@ graphics = sapin(
     # Aléatoire
     #angle_func=lambda *_: random.uniform(0, 2*math.pi),
     color_func=lambda i, x, p: map_color(*colorsys.hsv_to_rgb(x, 1, 1)),
-    batch=batch,
-)
+))
 
 run()

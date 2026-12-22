@@ -1,13 +1,14 @@
 import pyglet
 
+from . import graphics
+
 window = pyglet.window.Window(800, 800)
-batch = pyglet.graphics.Batch()
 
 
 @window.event
 def on_draw():
     window.clear()
-    batch.draw()
+    graphics.batch.draw()
 
 
 def run():
