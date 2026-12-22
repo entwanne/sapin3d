@@ -14,6 +14,48 @@ def matrixmul(matrix: Iterable[Iterable[N]], vec: Iterable[N]) -> tuple[N, ...]:
     )
 
 
+def rot_matrix(axis: Point, angle: N) -> tuple[tuple[N, N, N], tuple[N, N, N], tuple[N, N, N]]:
+    vx, vy, vz = axis
+    norm = abs(axis)
+    vx /= norm
+    vy /= norm
+    vz /= norm
+
+    c = math.cos(angle)
+    s = math.sin(angle)
+    cc = 1 - c
+
+    return (
+        (vx**2 * cc + c, vx * vy * cc - vz * s, vx * vz * cc + vy * s),
+        (vx * vy * cc + vz * s, vy**2 * cc + c, vy * vz * cc - vx * s),
+        (vx * vz * cc - vy * s, vy * vz * cc + vx * s, vz**2 * cc + c),
+    )
+
+
+def rotx_matrix(angle: N) -> tuple[tuple[N, N, N], tuple[N, N, N], tuple[N, N, N]]:
+    return (
+        (1, 0, 0),
+        (0, math.cos(angle), -math.sin(angle)),
+        (0, math.sin(angle), math.cos(angle)),
+    )
+
+
+def roty_matrix(angle: N) -> tuple[tuple[N, N, N], tuple[N, N, N], tuple[N, N, N]]:
+    return (
+        (math.cos(angle), 0, math.sin(angle)),
+        (0, 1, 0),
+        (-math.sin(angle), 0, math.cos(angle)),
+    )
+
+
+def rotz_matrix(angle: N) -> tuple[tuple[N, N, N], tuple[N, N, N], tuple[N, N, N]]:
+    return (
+        (math.cos(angle), -math.sin(angle), 0),
+        (math.sin(angle), math.cos(angle), 0),
+        (0, 0, 1),
+    )
+
+
 @dataclasses.dataclass(frozen=True)
 class Point:
     x: N = 0
@@ -45,30 +87,29 @@ class Point:
             for a, b, o in zip(self, (x, y, z), origin)
         )
 
-    def rotate(self, xangle: float = 0, yangle: float = 0, zangle: float = 0, *, origin: Point | None = None) -> Self:
+    def rotate(self, xangle: N = 0, yangle: N = 0, zangle: N = 0, *, origin: Point | None = None) -> Self:
         cls = type(self)
         if origin is None:
             origin = Point()
 
-        xmatrix = (
-            (1, 0, 0),
-            (0, math.cos(xangle), -math.sin(xangle)),
-            (0, math.sin(xangle), math.cos(xangle)),
-        )
-        ymatrix = (
-            (math.cos(yangle), 0, math.sin(yangle)),
-            (0, 1, 0),
-            (-math.sin(yangle), 0, math.cos(yangle)),
-        )
-        zmatrix = (
-            (math.cos(zangle), -math.sin(zangle), 0),
-            (math.sin(zangle), math.cos(zangle), 0),
-            (0, 0, 1),
-        )
-        return self.from_iterable(matrixmul(zmatrix, matrixmul(ymatrix, matrixmul(xmatrix, self))))
+        xmatrix = rotx_matrix(xangle)
+        ymatrix = roty_matrix(yangle)
+        zmatrix = rotz_matrix(zangle)
+        return self.from_iterable(
+            matrixmul(zmatrix, matrixmul(ymatrix, matrixmul(xmatrix, self - origin))),
+        ) + origin
+
+    def rotate_axis(self, axis: Point, angle: N = 0, *, origin: Point | None = None) -> Self:
+        if origin is None:
+            origin = Point()
+        matrix = rot_matrix(axis, angle)
+        return self.from_iterable(matrixmul(matrix, self - origin)) + origin
 
     def __neg__(self) -> Self:
         return self.scale(-1)
+
+    def __abs__(self) -> N:
+        return (self.x ** 2 + self.y ** 2 + self.z ** 2) ** 0.5
 
     def __add__(self, p: Point) -> Self:
         return self.translate(*p)
@@ -87,9 +128,8 @@ class Point:
 
 
 class Polygon:
-    def __init__(self, *points: Point, zindex: N = 0, color: tuple[int, int, int] = (0, 0, 0)):
+    def __init__(self, *points: Point, color: tuple[int, int, int] = (0, 0, 0)):
         self.points = points
-        self.zindex = zindex
         self.color = color
 
     @classmethod
@@ -115,7 +155,6 @@ class Polygon:
     def transform(self, func: Callable[[Point], Point]) -> Self:
         return self.from_iterable(
             (func(point) for point in self.points),
-            zindex=self.zindex,
             color=self.color,
         )
 
@@ -170,7 +209,7 @@ class Polyhedron:
         points = list(polygon)
         points.append(points[0])
         for p1, p2 in itertools.pairwise(points):
-            polygons.append(Polygon(p1, p2, p2 + vec, p1 + vec, zindex=polygon.zindex, color=polygon.color))
+            polygons.append(Polygon(p1, p2, p2 + vec, p1 + vec, color=polygon.color))
 
         return cls(*polygons)
 

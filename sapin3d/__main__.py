@@ -10,7 +10,7 @@ from .graphics import draw
 
 
 def sapin(n, *, angle_func=lambda i, x, past: past, color_func=lambda i, x, past: past):
-    graphics = []
+    polyhedrons = []
     past_angle = 0
     past_color = (255, 255, 255)
 
@@ -18,14 +18,14 @@ def sapin(n, *, angle_func=lambda i, x, past: past, color_func=lambda i, x, past
         x = i / n
         angle, color = angle_func(i, x, past_angle), color_func(i, x, past_color)
 
-        poly = Polyhedron.make_cube(centered=True, zindex=i, color=color).scale(x=(n - i) // 2, z=0.5).translate(z=i / 2)
+        poly = Polyhedron.make_cube(centered=True, color=color).scale(x=(n - i) // 2, z=0.5).translate(z=i / 2)
 
         poly = poly.rotate(zangle=angle)
-        graphics.append(poly)
+        polyhedrons.append(poly)
 
         past_angle, past_color = angle, color
 
-    return graphics
+    return Polyhedron.from_iterable(poly for ph in polyhedrons for poly in ph)
 
 
 def map_color(r: float, g: float, b: float) -> tuple[int, int, int]:
