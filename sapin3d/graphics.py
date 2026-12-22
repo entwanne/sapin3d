@@ -19,8 +19,9 @@ def project(p: Point) -> tuple[float, float]:
     y = p.x * math.sin(xangle) + p.y * math.sin(yangle) + p.z * math.sin(zangle)
     x = x * 10 + 400
     y = y * 10 + 200
-    #return x, y, p.x+p.y+p.z # <- zindex
-    return x, y, p.z # <- zindex
+    # zindex = produit scalaire entre p et le vecteur dirigé vers l'écran (1, -1, 1)
+    zindex = p.x - p.y + p.z
+    return x, y, zindex # <- zindex
 
 
 def draw(*objects: Polygon | Polyhedron | Iterable[Polygon | Polyhedron]) -> None:
@@ -40,16 +41,16 @@ def redraw():
 def _redraw(*polygons):
     for poly in polygons:
         coords = []
-        zindex = 0
+        zindexes = []
         for p in poly.points:
             x, y, z = project(p)
             coords.append((x, y))
-            zindex = max(zindex, int(z))
+            zindexes.append(z)
         _graphics.append(
             pyglet.shapes.Polygon(
                 *coords,
                 color=poly.color,
                 batch=batch,
-                group=pyglet.graphics.Group(order=zindex),
+                group=pyglet.graphics.Group(order=int(sum(zindexes)/len(zindexes))),
             ),
         )

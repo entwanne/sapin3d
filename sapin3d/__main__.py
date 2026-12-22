@@ -48,5 +48,4 @@ draw(sapin(
     #angle_func=lambda *_: random.uniform(0, 2*math.pi),
     color_func=lambda i, x, p: map_color(*colorsys.hsv_to_rgb(x, 1, 1)),
 ))
-
 run()
