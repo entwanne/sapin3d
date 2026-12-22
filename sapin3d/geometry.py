@@ -1,11 +1,13 @@
-import colorsys
 import itertools
 import math
-import random
 from functools import cached_property
 from typing import NamedTuple, Self
 
-import pyglet
+def matrixmul(matrix: tuple[tuple[float]], vec: tuple[float]) -> tuple[float]:
+    return tuple(
+        sum(a * b for a, b in zip(line, vec))
+        for line in matrix
+    )
 
 
 class Point(NamedTuple):
@@ -74,13 +76,6 @@ class Point(NamedTuple):
 
     def __truediv__(self, k: float) -> Self:
         return self.scale(1 / k)
-
-
-def matrixmul(matrix, vec):
-    return tuple(
-        sum(a * b for a, b in zip(line, vec))
-        for line in matrix
-    )
 
 
 class Polygon:
@@ -233,75 +228,3 @@ class Polyhedron:
 
     def __truediv__(self, k: float) -> Self:
         return self.transform(lambda poly: poly / k)
-
-
-def project(p: Point) -> tuple[float, float]:
-    xangle, yangle, zangle = -math.pi/6, math.pi/6, math.pi/2
-    x = p.x * math.cos(xangle) + p.y * math.cos(yangle) + p.z * math.cos(zangle)
-    y = p.x * math.sin(xangle) + p.y * math.sin(yangle) + p.z * math.sin(zangle)
-    x = x * 10 + 400
-    y = y * 10 + 200
-    return x, y
-
-
-def draw_polygon(poly: Polygon, **kwargs):
-    return pyglet.shapes.Polygon(*(project(p) for p in poly.points), **kwargs)
-
-
-def draw_polyhedron(poly: Polyhedron, **kwargs):
-    output = []
-    for polygon in poly:
-        output.append(draw_polygon(polygon, **kwargs))
-    return output
-
-
-def sapin(n, *, angle_func=lambda i, x, past: past, color_func=lambda i, x, past: past, **kwargs):
-    graphics = []
-    past_angle = 0
-    past_color = (255, 255, 255)
-
-    for i in range(n):
-        x = i / n
-        poly = Polyhedron.make_cube(centered=True).scale(x=(n - i) // 2, z=0.5).translate(z=i / 2)
-        angle, color = angle_func(i, x, past_angle), color_func(i, x, past_color)
-
-        poly = poly.rotate(zangle=angle)
-        graphics.extend(draw_polyhedron(poly, color=color, group=pyglet.graphics.Group(order=i), **kwargs))
-
-        past_angle, past_color = angle, color
-
-    return graphics
-
-
-def map_color(r: float, g: float, b: float) -> tuple[int, int, int]:
-    return int(r * 255), int(g * 255), int(b * 255)
-
-
-window = pyglet.window.Window(800, 800)
-batch = pyglet.graphics.Batch()
-graphics = sapin(
-    84,
-    # Classique
-    #angle_func=lambda i, x, p: p + math.pi / K,
-    angle_func=lambda i, x, p: p + math.pi / 7,
-    # Spirale
-    #angle_func=lambda i, x, p: p + 0.1,
-    #angle_func=lambda i, x, p: i / 10,
-    # Double-spirale
-    #angle_func=lambda i, x, p: i / 20 + (i % 2) * math.pi / 2,
-    # Triple-spirale
-    #angle_func=lambda i, x, p: i / 20 + (i % 3) * math.pi / 3,
-    # Aléatoire
-    #angle_func=lambda *_: random.uniform(0, 2*math.pi),
-    color_func=lambda i, x, p: map_color(*colorsys.hsv_to_rgb(x, 1, 1)),
-    batch=batch,
-)
-
-
-@window.event
-def on_draw():
-    window.clear()
-    batch.draw()
-
-
-pyglet.app.run()
