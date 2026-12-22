@@ -1,8 +1,9 @@
 import math
+from typing import Any
 
 import pyglet
 
-from .geometry import Point
+from .geometry import Point, Polygon, Polyhedron
 
 
 def project(p: Point) -> tuple[float, float]:
@@ -14,11 +15,11 @@ def project(p: Point) -> tuple[float, float]:
     return x, y
 
 
-def draw_polygon(poly: Polygon, **kwargs):
+def draw_polygon(poly: Polygon, **kwargs: Any) -> pyglet.shapes.Polygon:
     return pyglet.shapes.Polygon(*(project(p) for p in poly.points), **kwargs)
 
 
-def draw_polyhedron(poly: Polyhedron, **kwargs):
+def draw_polyhedron(poly: Polyhedron, **kwargs: Any) -> list[pyglet.shapes.Polygon]:
     output = []
     for polygon in poly:
         output.append(draw_polygon(polygon, **kwargs))

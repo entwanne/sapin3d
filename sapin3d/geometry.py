@@ -1,28 +1,36 @@
+import dataclasses
 import itertools
 import math
+from collections.abc import Callable, Iterable, Iterator
 from functools import cached_property
-from typing import NamedTuple, Self
+from typing import Any, NamedTuple, Self
 
-def matrixmul(matrix: tuple[tuple[float]], vec: tuple[float]) -> tuple[float]:
+type N = int | float
+
+def matrixmul(matrix: Iterable[Iterable[N]], vec: Iterable[N]) -> tuple[N, ...]:
     return tuple(
         sum(a * b for a, b in zip(line, vec))
         for line in matrix
     )
 
 
-class Point(NamedTuple):
-    x: float = 0
-    y: float = 0
-    z: float = 0
+@dataclasses.dataclass(frozen=True)
+class Point:
+    x: N = 0
+    y: N = 0
+    z: N = 0
 
     @classmethod
-    def from_iterable(cls, it) -> Self:
+    def from_iterable(cls, it: Iterable[N]) -> Self:
         return cls(*it)
 
-    def translate(self, x: float = 0, y: float = 0, z: float = 0) -> Self:
+    def __iter__(self) -> Iterator[N]:
+        return iter((self.x, self.y, self.z))
+
+    def translate(self, x: N = 0, y: N = 0, z: N = 0) -> Self:
         return self.from_iterable(a + b for a, b in zip(self, (x, y, z)))
 
-    def scale(self, k: float = 1, x: float | None = None, y: float | None = None, z: float = None, *, origin: Point | None = None) -> Self:
+    def scale(self, k: N = 1, x: N | None = None, y: N | None = None, z: N | None = None, *, origin: Point | None = None) -> Self:
         if x is None:
             x = k
         if y is None:
@@ -37,7 +45,7 @@ class Point(NamedTuple):
             for a, b, o in zip(self, (x, y, z), origin)
         )
 
-    def rotate(self, xangle: float = 0, yangle: float = 0, zangle: float = 0, *, origin: Point | None = None):
+    def rotate(self, xangle: float = 0, yangle: float = 0, zangle: float = 0, *, origin: Point | None = None) -> Self:
         cls = type(self)
         if origin is None:
             origin = Point()
@@ -86,12 +94,12 @@ class Polygon:
     def from_iterable(cls, points: Iterable[Point]) -> Self:
         return cls(*points)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         cls = type(self)
         args = ', '.join(repr(p) for p in self.points)
         return f'{cls.__qualname__}({args})'
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Point]:
         return iter(self.points)
 
     @property
@@ -102,16 +110,16 @@ class Polygon:
             sum(p.z for p in self.points) / len(self.points),
         )
 
-    def transform(self, func) -> Self:
+    def transform(self, func: Callable[[Point], Point]) -> Self:
         return self.from_iterable(func(point) for point in self.points)
 
-    def translate(self, *args, **kwargs) -> Self:
+    def translate(self, *args: Any, **kwargs: Any) -> Self:
         return self.transform(lambda point: point.translate(*args, **kwargs))
 
-    def scale(self, *args, **kwargs) -> Self:
+    def scale(self, *args: Any, **kwargs: Any) -> Self:
         return self.transform(lambda point: point.scale(*args, **kwargs))
 
-    def rotate(self, *args, **kwargs) -> Self:
+    def rotate(self, *args: Any, **kwargs: Any) -> Self:
         return self.transform(lambda point: point.rotate(*args, **kwargs))
 
     def __neg__(self) -> Self:
@@ -170,17 +178,17 @@ class Polyhedron:
             cube -= Point(c/2, c/2, c/2)
         return cube
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         cls = type(self)
         args = ', '.join(repr(p) for p in self.polygons)
         return f'{cls.__qualname__}({args})'
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Polygon]:
         return iter(self.polygons)
 
     @cached_property
-    def points(self):
-        def _gen():
+    def points(self) -> tuple[Point, ...]:
+        def _gen() -> Iterator[Point]:
             for poly in self.polygons:
                 yield from poly
         return tuple(_gen())
@@ -193,16 +201,16 @@ class Polyhedron:
             sum(p.z for p in self.points) / len(self.points),
         )
 
-    def transform(self, func) -> Self:
+    def transform(self, func: Callable[[Polygon], Polygon]) -> Self:
         return self.from_iterable(func(poly) for poly in self.polygons)
 
-    def translate(self, *args, **kwargs) -> Self:
+    def translate(self, *args: Any, **kwargs: Any) -> Self:
         return self.transform(lambda poly: poly.translate(*args, **kwargs))
 
-    def scale(self, *args, **kwargs) -> Self:
+    def scale(self, *args: Any, **kwargs: Any) -> Self:
         return self.transform(lambda poly: poly.scale(*args, **kwargs))
 
-    def rotate(self, *args, **kwargs) -> Self:
+    def rotate(self, *args: Any, **kwargs: Any) -> Self:
         return self.transform(lambda poly: poly.rotate(*args, **kwargs))
 
     def __neg__(self) -> Self:
