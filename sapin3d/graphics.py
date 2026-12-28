@@ -1,4 +1,5 @@
 import math
+from functools import cache
 from typing import Any
 
 import pyglet
@@ -38,6 +39,11 @@ def redraw():
     _redraw(*_polygons)
 
 
+@cache
+def get_group(i):
+    return pyglet.graphics.Group(order=i)
+
+
 def _redraw(*polygons):
     for poly in polygons:
         coords = []
@@ -51,6 +57,6 @@ def _redraw(*polygons):
                 *coords,
                 color=poly.color,
                 batch=batch,
-                group=pyglet.graphics.Group(order=int(sum(zindexes)/len(zindexes))),
+                group=get_group(int(sum(zindexes)/len(zindexes))),
             ),
         )

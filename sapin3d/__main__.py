@@ -38,12 +38,11 @@ draw(sapin(
     84,
     # Classique
     #angle_func=lambda i, s, x, p: p + math.pi / K,
-    angle_func=lambda i, s, x, p: p + math.pi / 3,
     # Spirale
     #angle_func=lambda i, s, x, p: p + 0.1,
     #angle_func=lambda i, s, x, p: i / 10,
     # Double-spirale
-    #angle_func=lambda i, s, x, p: i / 20 + (i % 2) * math.pi / 2,
+    angle_func=lambda i, s, x, p: i / 20 + (i % 2) * math.pi / 2,
     # Triple-spirale
     #angle_func=lambda i, s, x, p: i / 20 + (i % 3) * math.pi / 3,
     # Aléatoire
